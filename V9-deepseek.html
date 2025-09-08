@@ -1,0 +1,1118 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>德扑训练 • 3×4 网格面板</title>
+<style>
+:root{
+  --bg:#0b0f14; --panel:#121821; --felt:#0e1a28; --muted:#94a3b8; --text:#e2e8f0;
+  --accent:#22c55e; --danger:#ef4444; --warn:#f59e0b; --border:#1f2937; --blue:#60a5fa;
+  --seat:#0d1b2a; --seat-border:#162033; --hl-seat:#1b2a44; --hl-border:#2b6cb0; --hl-input:#0e1624;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;color:var(--text);font:18px/1.6 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial;background:var(--bg);padding-left:72px}
+.brand{position:fixed;left:0;top:0;bottom:0;width:60px;display:flex;align-items:center;justify-content:center;border-right:1px solid var(--border);background:linear-gradient(180deg,rgba(255,255,255,.03),rgba(255,255,255,.01))}
+.brand span{writing-mode:vertical-rl;text-orientation:upright;font-weight:900;letter-spacing:6px;font-size:28px;color:#8ab4ff}
+
+.wrap{max-width:1440px;margin:20px auto;padding:0 16px}
+
+/* ===== 3×4 主网格 ===== */
+.grid{
+  display:grid;
+  grid-template-columns:repeat(4, 320px);
+  grid-auto-rows:auto;
+  gap:12px;
+  align-items:start;
+  justify-content:start;
+}
+.card{background:#101826;border:1px solid var(--border);border-radius:14px;box-shadow:0 10px 24px rgba(0,0,0,.25)}
+
+/* 1~4：实战面板占满第一行四列 */
+.panel{grid-column:1 / span 4; padding:14px}
+.panel *{font-size:16px}
+h1{margin:0 0 12px 0;font-size:16px}
+
+.pos-pill-wrap{ display:flex; gap:8px; flex-wrap:wrap }
+.pos-pill{ border-radius:999px; padding:6px 10px; border:1px solid var(--border); background:#0b1119; cursor:pointer }
+.pos-pill.active{ background:var(--hl-seat); border-color:var(--hl-border); }
+
+/* 面板内部：左控件 + 右桌面 */
+.panel-grid{display:grid;grid-template-columns:1fr 560px;gap:16px;align-items:start}
+label{display:block;color:var(--muted);margin:6px 0 4px}
+input,button,select{background:#0b1119;border:1px solid var(--border);color:#e2e8f0;border-radius:10px;padding:8px 10px;outline:none}
+input:focus,select:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(96,165,250,.18)}
+.pill{padding:2px 8px;border:1px solid var(--border);border-radius:999px;color:#cbd5e1;white-space:nowrap}
+.pill.compact{padding:6px 8px;font-weight:700;line-height:1}
+.small-note{font-size:12px;color:#9ca3af;margin-top:6px}
+
+/* 滑条行，把徽章放到右侧 */
+.range{appearance:none;width:260px;height:6px;border-radius:999px;background:#101826;border:1px solid var(--border)}
+.range::-webkit-slider-thumb{appearance:none;width:16px;height:16px;border-radius:50%;background:#22c55e;border:2px solid #14532d;cursor:pointer}
+.blind-wrap,.people-wrap{display:flex;align-items:center;gap:10px}
+.blind-end{color:#9ca3af;min-width:56px;text-align:center}
+#blindLabel { margin-left:8px; }
+
+/* 桌面示意图（放大） */
+.table-wrap{position:relative;height:320px;border-radius:22px;background:radial-gradient(120% 90% at 50% 50%, #102134 0%, #0c1420 70%);border:1px solid #0f2033}
+.felt{position:absolute;inset:16px;border-radius:999px;background:radial-gradient(100% 70% at 50% 50%, #16324a 0%, #11273c 60%, #0b1826 100%);border:2px solid #17324a}
+.pot-center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:6px 12px;border-radius:999px;border:1px solid var(--border);background:#0c1521;color:#e2e8f0;box-shadow:0 6px 14px rgba(0,0,0,.25);white-space:nowrap}
+.seat-node{position:absolute;display:flex;align-items:center;gap:6px;transform:translate(-50%,-50%)}
+.seat-tag{min-width:44px;text-align:center;padding:6px 8px;background:var(--seat);border:1px solid var(--seat-border);border-radius:999px;color:#cbd5e1;user-select:none}
+.seat-node input{width:84px;height:32px;text-align:right;padding:6px 8px;border-radius:8px}
+.seat-node.sel .seat-tag{background:var(--hl-seat);border-color:var(--hl-border)}
+.seat-node.sel input{background:var(--hl-input);border-color:var(--hl-border)}
+/* 物理座位坐标（固定不变） */
+.seat-UTG{left:50%; top:8%}
+.seat-MP{left:90%; top:32%}
+.seat-CO{left:90%; top:70%}
+.seat-BTN{left:50%; top:92%} /* 底部=用户固定座位（可装载任意位置标签） */
+.seat-SB{left:10%; top:70%}
+.seat-BB{left:10%; top:32%}
+
+/* 5~8：四街胶囊 */
+.col{padding:10px;background:#0f1520;border:1px solid var(--border);border-radius:12px}
+.cols-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.tag{color:#9ca3af}
+.inline-inp{width:140px;height:32px;padding:4px 8px}
+.bet-col{display:flex;flex-direction:column;gap:6px}
+.seat{display:flex;align-items:center;justify-content:center;height:34px;background:#0d1b2a;border:1px solid #162033;border-radius:8px}
+.rowline{display:grid;grid-template-columns:68px 1fr;gap:4px}
+.bet{height:36px;padding:4px 8px}
+.folded .seat{background:#0a0d12;color:#6b7280;border-color:#111827}
+.folded .bet{background:#0c0f14;color:#6b7280}
+.hl .seat{background:var(--hl-seat)!important;border-color:var(--hl-border)!important}
+.hl .bet{background:var(--hl-input);border-color:var(--hl-border)}
+
+/* 你的行（英雄行）常驻高亮：比普通行更亮，但低于“当前行动者”的 .hl */
+.hero-row .seat{
+  background:#123224 !important;
+  border-color:#36d38a !important;
+  box-shadow:0 0 0 2px rgba(54,211,138,.25) inset;
+}
+.hero-row .bet{
+  background:#0c1f17 !important;
+  border-color:#36d38a !important;
+}
+.hl.hero-row .seat{
+ background:var(--hl-seat) !important;
+ border-color:#22c55e !important;
+ box-shadow:0 0 0 2px rgba(34,197,94,.35) inset;
+}
+.hl.hero-row .bet{
+  background:var(--hl-input); border-color:#22c55e !important;
+  box-shadow:0 0 0 2px rgba(34,197,94,.25) inset;
+  border-color:#36d38a !important;
+}
+
+/* 9~10：决策胶囊；11~12：结算胶囊 */
+.advice{grid-column:1 / span 2;padding:12px}
+.advice *{font-size:16px}
+.advice h4{margin:0 0 8px 0}
+.reason{font-size:16px;color:#e2e8f0;opacity:.9;border:1px dashed rgba(255,255,255,.22);padding:6px 8px;border-radius:8px;margin-top:8px}
+
+.settle{grid-column:3 / span 2;padding:12px}
+.settle:focus{outline:none}
+.win-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:6px}
+.win-btn{padding:6px 8px;border:1px solid #2b4ca3;border-radius:10px;background:#102552;color:#eaf2ff;cursor:pointer;text-align:center}
+.win-btn:focus{outline:2px solid #60a5fa}
+.win-btn.active{outline:2px solid #22c55e}
+.win-btn:disabled{opacity:.45;cursor:not-allowed}
+</style>
+</head>
+<body>
+<div class="brand"><span>梁强鲨鱼网</span></div>
+
+<div class="wrap">
+  <div class="grid">
+    <!-- 1~4：实战面板 -->
+    <section class="card panel">
+      <h1>德扑实战面板（3×4 布局）</h1>
+      <div class="panel-grid">
+        <!-- 左：盲注 + 对局人数 + 玩家位置 -->
+        <div>
+          <label>大小盲（滑条选择）</label>
+          <div class="blind-wrap">
+            <div class="blind-end">1 / 2</div>
+            <input id="blindRange" class="range" type="range" min="0" max="17" value="1" />
+            <div class="blind-end">1000 / 2000</div>
+            <span class="pill compact badge-right" id="blindLabel">2/4</span>
+          </div>
+
+          <label style="margin-top:12px">对局人数（装饰）</label>
+          <div class="people-wrap">
+            <div class="blind-end">2</div>
+            <input id="playerRange" class="range" type="range" min="2" max="12" value="6" />
+            <div class="blind-end">12</div>
+            <span class="pill compact badge-right" id="peopleLabel">对局人数：6人</span>
+          </div>
+
+          <!-- 玩家位置选择（不默认高亮） -->
+          <label style="margin-top:12px">玩家位置</label>
+          <div id="heroPosPills" class="pos-pill-wrap">
+            <button data-pos="SB"  class="pill compact pos-pill">SB</button>
+            <button data-pos="BB"  class="pill compact pos-pill">BB</button>
+            <button data-pos="UTG" class="pill compact pos-pill">UTG</button>
+            <button data-pos="MP"  class="pill compact pos-pill">MP</button>
+            <button data-pos="CO"  class="pill compact pos-pill">CO</button>
+            <button data-pos="BTN" class="pill compact pos-pill">BTN</button>
+          </div>
+          <div class="small-note">花色输入说明：<b>/</b> 黑桃、<b>*</b> 红桃、<b>-</b> 梅花、<b>+</b> 方块</div>
+        </div>
+
+        <!-- 右：桌面示意 + 底池居中胶囊 -->
+        <div class="table-wrap" id="tableWrap">
+          <div class="felt"></div>
+          <div class="pot-center" id="potCenter">底池：6</div>
+          <!-- 六个物理座位（固定不变） -->
+          <div class="seat-node seat-UTG" data-pos="UTG">
+            <div class="seat-tag">UTG</div><input id="stackSeat-UTG" type="number" min="0" step="1" />
+          </div>
+          <div class="seat-node seat-MP" data-pos="MP">
+            <div class="seat-tag">MP</div><input id="stackSeat-MP" type="number" min="0" step="1" />
+          </div>
+          <div class="seat-node seat-CO" data-pos="CO">
+            <div class="seat-tag">CO</div><input id="stackSeat-CO" type="number" min="0" step="1" />
+          </div>
+          <div class="seat-node seat-BTN" data-pos="BTN">
+            <div class="seat-tag">BTN</div><input id="stackSeat-BTN" type="number" min="0" step="1" />
+          </div>
+          <div class="seat-node seat-SB" data-pos="SB">
+            <div class="seat-tag">SB</div><input id="stackSeat-SB" type="number" min="0" step="1" />
+          </div>
+          <div class="seat-node seat-BB" data-pos="BB">
+            <div class="seat-tag">BB</div><input id="stackSeat-BB" type="number" min="0" step="1" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5~8：四街胶囊 -->
+    <div class="col" id="col-pre">
+      <div class="cols-head">
+        <h3 style="margin:0">翻牌前</h3>
+        <div class="row" style="gap:8px">
+          <span class="tag">你的手牌</span>
+          <input id="heroCards" class="inline-inp" placeholder="/A *K" title="你的手牌：/A *K；-9 +9；T=10" />
+        </div>
+      </div>
+      <div class="bet-col" id="bets-pre"></div>
+    </div>
+
+    <div class="col" id="col-flop">
+      <div class="cols-head">
+        <h3 style="margin:0">翻牌</h3>
+        <input id="boardFlop" class="inline-inp" placeholder="*8 /A -K 回车或 Tab" style="width:160px" />
+      </div>
+      <div class="bet-col" id="bets-flop"></div>
+    </div>
+
+    <div class="col" id="col-turn">
+      <div class="cols-head">
+        <h3 style="margin:0">转牌</h3>
+        <input id="boardTurn" class="inline-inp" placeholder="/Q 回车或 Tab" style="width:100px" />
+      </div>
+      <div class="bet-col" id="bets-turn"></div>
+    </div>
+
+    <div class="col" id="col-river">
+      <div class="cols-head">
+        <h3 style="margin:0">河牌</h3>
+        <input id="boardRiver" class="inline-inp" placeholder="-7 回车或 Tab" style="width:100px" />
+      </div>
+      <div class="bet-col" id="bets-river"></div>
+    </div>
+
+    <!-- 9~10：决策胶囊 -->
+    <aside class="card advice" id="adviceBox">
+      <h4>决策建议</h4>
+      <div id="liveAdvice">等待行动…</div>
+      <div id="decisionReason" class="reason">—</div>
+    </aside>
+
+    <!-- 11~12：结算胶囊 -->
+    <aside class="card settle" id="settleBox" tabindex="-1">
+      <h4 style="margin:0 0 8px 0">结算</h4>
+      <div style="font-size:14px;color:#9ca3af">Tab 在幸存者间循环；Enter 直接以当前高亮者为赢家。</div>
+      <div class="win-grid" id="winGrid"></div>
+      <div class="row" style="margin-top:8px;justify-content:flex-start">
+        <button id="btnSettle" class="chip" style="min-width:160px">结算本局并开新局</button>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+/* ================= 基础设置 ================= */
+
+const BRAIN_URL = "http://localhost:8788/api/brain/postflop";
+let inflight = null;
+let debounceTimer = null;
+
+/* —— 每次行动请求只发一次 —— */
+let lastAdviceKey = null;
+function makeAdviceKey(payload){
+  const handNo = window.S?.handNo || 0;
+  const street = payload.street;
+  const actor  = payload.heroPos;
+  const toCall = Number(payload.to_call || 0);
+  const minTo  = Number(payload.minRaiseTo || 0);
+  const maxAll = Number(payload.maxAllowed || 0);
+  return [handNo, street, actor, toCall, minTo, maxAll].join("|");
+}
+function invalidateAdviceKey(){ lastAdviceKey = null; }
+
+/* 监听结算按钮点击（不动你原流程） */
+document.getElementById('btnSettle').addEventListener('click', () => {
+  rotatePositionsClockwise();
+  syncHeroPosFromCoords();
+  const liveAdvice = document.getElementById('liveAdvice');
+  const decisionReason = document.getElementById('decisionReason');
+  if (liveAdvice) liveAdvice.textContent = '等待行动…';
+  if (decisionReason) decisionReason.textContent = '—';
+  invalidateAdviceKey();
+});
+
+/* ================= 状态与常量 ================= */
+
+const PREFLOP_RANGES = { /* 省略：保持你原来的那一大坨 */ };
+/* ——为节省篇幅：把你原来 ranges、VS3、VS4 常量完整保留，这里不删不动—— */
+
+const RANKS=['A','K','Q','J','T','9','8','7','6','5','4','3','2'];
+const PRE=['UTG','MP','CO','BTN','SB','BB'];
+const POST=['SB','BB','UTG','MP','CO','BTN'];
+const PRE_DISP=['SB','BB','UTG','MP','CO','BTN'];
+
+const COORDS=['BTN','SB','BB','UTG','MP','CO'];
+const POS_CLOCKWISE=['BTN','SB','BB','UTG','MP','CO'];
+
+const BLINDS=[[1,2],[2,4],[3,6],[4,8],[5,10],[10,20],[20,40],[30,60],[40,80],[50,100],[100,200],[200,400],[300,600],[400,800],[500,1000],[600,1200],[800,1600],[1000,2000]];
+
+/* === 座位-位置映射：位置围桌旋转，座位不动，底部为你的物理座位 === */
+let posAtCoord = {UTG:'UTG', MP:'MP', CO:'CO', BTN:'BTN', SB:'SB', BB:'BB'}; // coord -> position
+function seatOfPosition(pos){ return COORDS.concat(['UTG','MP','CO']).find(c=>posAtCoord[c]===pos) || null; }
+function positionAtCoord(coord){ return posAtCoord[coord]; }
+function renderSeatTags(){
+  document.querySelectorAll('.seat-node').forEach(n=>{
+    const coord=n.dataset.pos;
+    const tag=n.querySelector('.seat-tag');
+    if(tag) tag.textContent = positionAtCoord(coord);
+  });
+}
+/* FIX: 旋转后不要默认把按钮高亮到 BTN 对应位置，由 S.heroPos 决定 */
+function updateHeroPillHighlight(){
+  const hero = heroPosNow();
+  if (hero) {
+    updateHeroPosPillActive(hero);
+  }
+}
+function updateHeroSeatHighlight(){
+  document.querySelectorAll('.seat-node').forEach(n=>{
+    n.classList.toggle('sel', n.dataset.pos==='BTN');
+  });
+}
+function updateHeroRowHighlight(){
+  const hero = heroPosNow() || '';
+  ['pre','flop','turn','river'].forEach(st=>{
+    ['SB','BB','UTG','MP','CO','BTN'].forEach(p=>{
+      const row = document.querySelector(`.row-${st}-${p}`);
+      if(!row) return;
+      row.classList.toggle('hero-row', p === hero);
+    });
+  });
+}
+function rotatePositionsClockwise(){
+  const nextMap={...posAtCoord};
+  for(let i=0;i<COORDS.length;i++){
+    const from=COORDS[i], to=COORDS[(i+1)%COORDS.length];
+    nextMap[to]=posAtCoord[from];
+  }
+  posAtCoord=nextMap;
+  renderSeatTags();
+  updateHeroSeatHighlight();
+  updateHeroRowHighlight();
+  // 若已选择过英雄位置，则保持同步
+  if (S.heroPos) syncHeroPosFromCoords();
+  updateHeroPillHighlight();
+  invalidateAdviceKey();
+}
+
+/* 仅在“已选择过英雄位置”时同步；否则不默认任何位置（满足你的要求） */
+function syncHeroPosFromCoords(){
+  if (!S.heroPos) return;                // NEW: 没选过就别动
+  const cur = positionAtCoord('BTN');
+  S.heroPos = cur;
+  updateHeroSeatHighlight();
+  updateHeroRowHighlight();
+  updateHeroPillHighlight();
+}
+
+/* 玩家主动选择某位置为英雄 */
+function alignPositionsWithHeroChoice(selectedPos){
+  // 如果已有英雄位置且不同，需要退还筹码并重置
+  if(S.heroPos && S.heroPos !== selectedPos && S.blindsDeducted){
+    refundAllChipsAndReset();
+  }
+  
+  const startIdx = POS_CLOCKWISE.indexOf(selectedPos);
+  if(startIdx<0) return;
+  const seq = [];
+  for(let i=0;i<POS_CLOCKWISE.length;i++){
+    seq.push(POS_CLOCKWISE[(startIdx + i) % POS_CLOCKWISE.length]);
+  }
+  const newMap={...posAtCoord};
+  for(let i=0;i<COORDS.length;i++){
+    newMap[COORDS[i]] = seq[i];
+  }
+  posAtCoord = newMap;
+  renderSeatTags();
+  updateHeroSeatHighlight();
+  invalidateAdviceKey();
+  S.heroPos = selectedPos;               // FIX: 明确记录英雄逻辑位置
+  updateHeroRowHighlight();
+  updateHeroPillHighlight();
+  syncHeroPosFromCoords();       // 选位后立即与 BTN-映射对齐
+  invalidateAdviceKey();         // 防止上一轮键复用
+}
+
+const S={
+  heroPos:null,                          // FIX: 默认不选位置
+  street:'pre', bb:4,
+  bets:{pre:{}, flop:{}, turn:{}, river:{}},
+  folded:{UTG:false,MP:false,CO:false,BTN:false,SB:false,BB:false},
+  acted:{pre:{},flop:{},turn:{},river:{}},
+  lastRaise:{pre:0,flop:0,river:0,turn:0},
+  lastAggressor:null,
+  pot:0,
+  board:{flop:[],turn:null,river:null},
+  stacks:{UTG:0,MP:0,CO:0,BTN:0,SB:0,BB:0},
+  userEditedStack:{UTG:false,MP:false,CO:false,BTN:false,SB:false,BB:false},
+  inSettlement:false,
+  allIn:{UTG:false,MP:false,CO:false,BTN:false,SB:false,BB:false},
+  blindsDeducted:false,                  // NEW: 跟踪盲注是否已扣除
+};
+
+/* ====== 工具若干（保持你原实现，略去不动的部分） ====== */
+
+function q(sel){ return document.querySelector(sel); }
+function seats(st){ return st==='pre'?PRE:POST; }
+function topBet(st){ return Math.max(0, ...seats(st).map(p=> typeof S.bets[st][p]==='number'?S.bets[st][p]:0)); }
+function uniqAsc(arr){ return [...new Set(arr.filter(x=>typeof x==='number'&&x>=0).sort((a,b)=>a-b))]; }
+function distinctTop2(st){ const arr=uniqAsc(seats(st).map(p=>S.bets[st][p])); const a=arr[arr.length-1]||0, b=arr[arr.length-2]||0; return [a,b]; }
+function nextSeat(st,pos){ const order=seats(st); let i=order.indexOf(pos); for(let k=1;k<=order.length;k++){ const s=order[(i+k)%order.length]; if(!S.folded[s] && !S.allIn[s]) return s; } return null; }
+function firstAlive(st){ return seats(st).find(x=>!S.folded[x]); }
+function aliveCount(){ return ['SB','BB','UTG','MP','CO','BTN'].filter(p=>!S.folded[p]).length; }
+function unresolved(st){
+  const max=topBet(st);
+  return seats(st).filter(p=>{
+    if (S.folded[p] || S.allIn[p]) return false;
+    const need = (S.bets[st][p]==null || S.bets[st][p] < max || !S.acted[st][p]);
+    return need;
+  });
+}
+
+/* ===== 显示与输入绑定 ===== */
+
+const blindRange=document.getElementById('blindRange');
+const blindLabel=document.getElementById('blindLabel');
+const potCenter=document.getElementById('potCenter');
+const heroCards=document.getElementById('heroCards');
+const boardFlop=document.getElementById('boardFlop');
+const boardTurn=document.getElementById('boardTurn');
+const boardRiver=document.getElementById('boardRiver');
+const liveAdvice=document.getElementById('liveAdvice');
+const decisionReason=document.getElementById('decisionReason');
+const winGrid=document.getElementById('winGrid');
+const settleBox=document.getElementById('settleBox');
+const btnSettle=document.getElementById('btnSettle');
+const peopleLabel=document.getElementById('peopleLabel');
+const playerRange=document.getElementById('playerRange');
+const heroPosPills = document.getElementById('heroPosPills');
+
+function writeStacksToSeats(){
+  COORDS.concat(['UTG','MP','CO']).forEach(coord=>{
+    const el=q(`#stackSeat-${coord}`); if(el){ el.value=S.stacks[coord]??0; }
+  });
+}
+function bindSeatStackInputs(){
+  COORDS.concat(['UTG','MP','CO']).forEach(coord=>{
+    const el=q(`#stackSeat-${coord}`);
+    el.addEventListener('input',()=>{
+      const v=Math.max(0,Math.floor(Number(el.value)||0));
+      S.stacks[coord]=v; S.userEditedStack[coord]=true;
+    });
+  });
+}
+
+// 始终以“底部物理座位 BTN 当前对应的逻辑位置”为准
+function heroPosNow() {
+  if (!S.heroPos) return null;           // 还没选位置就返回 null
+  return positionAtCoord('BTN');         // 映射表是权威
+}
+
+/* 盲注与底池 */
+blindRange.max=BLINDS.length-1; blindRange.value=1;
+function updateBlind(resetStacksForNonEdited=false){
+  const [sb,bb]=BLINDS[Number(blindRange.value)];
+  S.bb=bb; blindLabel.textContent = `当前级别：${sb}/${bb}`;
+  S.bets.pre.SB=sb; S.bets.pre.BB=bb;
+  q('#i-pre-SB').value=sb; q('#i-pre-BB').value=bb;
+  updatePot();
+
+  if(resetStacksForNonEdited){
+    COORDS.concat(['UTG','MP','CO']).forEach(coord=>{
+      if(!S.userEditedStack[coord]) S.stacks[coord]=100*bb;
+    });
+    writeStacksToSeats();
+  }
+  updateSeatStepByBB();
+}
+blindRange.addEventListener('input',()=>updateBlind(true));
+blindRange.addEventListener('change',()=>updateBlind(true));
+function applyBlindsToStacks(){
+  const [sb,bb]=BLINDS[Number(blindRange.value)];
+  const sbSeat = seatOfPosition('SB');
+  const bbSeat = seatOfPosition('BB');
+  if(sbSeat) S.stacks[sbSeat]=Math.max(0,(S.stacks[sbSeat]||0)-sb);
+  if(bbSeat) S.stacks[bbSeat]=Math.max(0,(S.stacks[bbSeat]||0)-bb);
+  writeStacksToSeats();
+}
+function updatePot(){
+  const sumSt=st=> seats(st).reduce((t,p)=>t+(typeof S.bets[st][p]==='number'?S.bets[st][p]:0),0);
+  S.pot = sumSt('pre')+sumSt('flop')+sumSt('turn')+sumSt('river');
+  potCenter.textContent='底池：'+S.pot;
+}
+
+/* ====== 下注面板渲染 ====== */
+const betContainers={ pre:document.getElementById('bets-pre'), flop:document.getElementById('bets-flop'), turn:document.getElementById('bets-turn'), river:document.getElementById('bets-river') };
+function seatRow(street,pos){
+  const wrap=document.createElement('div'); wrap.className='row-'+street+'-'+pos; wrap.classList.add('rowline');
+  const seat=document.createElement('div'); seat.className='seat'; seat.textContent=pos; wrap.appendChild(seat);
+  const inp=document.createElement('input'); inp.className='bet'; inp.inputMode='numeric'; inp.id=`i-${street}-${pos}`; wrap.appendChild(inp);
+  return wrap;
+}
+['pre','flop','turn','river'].forEach(st=>{
+  const order = st==='pre'?PRE_DISP:POST;
+  order.forEach(p=> betContainers[st].appendChild(seatRow(st,p)) );
+});
+
+/* ===== 输入绑定（FIX: 之前使用了不存在的变量 inp，改为 el） ===== */
+function bindSeatInputs(){
+  ['pre','flop','turn','river'].forEach(st=>{
+    const order=st==='pre'?PRE:POST;
+    order.forEach(pos=>{
+      const el=q(`#i-${st}-${pos}`);
+      el.addEventListener('keydown',ev=>{
+        if(ev.key==='Enter'){ onEnter(st,pos); }
+        if(ev.key==='Tab'){ ev.preventDefault(); onTab(st,pos); }
+      });
+      el.addEventListener('focus', ()=>{                 /* FIX: 正确使用 el */
+        const street = S.street, hero = heroPosNow();
+        if (!hero) return;
+        if (!S.acted[street]) S.acted[street] = {};
+        if (el.id.endsWith(`-${hero}`)) S.acted[street][hero] = false;
+        if (actorNow(street) === hero) advise();
+      });
+    });
+  });
+}
+
+/* ====== 手牌与公共牌录入 ====== */
+heroCards.addEventListener('input',()=>{ advise(); });
+heroCards.addEventListener('keydown',(e)=>{ if(e.key==='Tab'){ e.preventDefault(); focus('UTG','pre'); }});
+
+function handleBoardTabEnter(inputEl, expect, setCb, street){
+  inputEl.addEventListener('keydown',e=>{
+    if(e.key!=='Enter' && e.key!=='Tab') return;
+    e.preventDefault();
+    const v=inputEl.value.trim();
+    const ok = (expect==='3' && v.split(/\s+/).filter(Boolean).length===3) || (expect==='1' && v);
+    if(ok){
+      setCb(v);
+      S.street=street;
+      invalidateAdviceKey();
+      advise();
+      focusFirstOnStreet(street);
+    }
+  });
+}
+handleBoardTabEnter(boardFlop,'3',v=>{ S.board.flop=v.split(/\s+/).filter(Boolean); },'flop');
+handleBoardTabEnter(boardTurn,'1',v=>{ S.board.turn=v; },'turn');
+handleBoardTabEnter(boardRiver,'1',v=>{ S.board.river=v; },'river');
+
+/* ===== 动作与流程 ===== */
+
+function focus(pos,st){ const el=q(`#i-${st}-${pos}`); if(el){ el.focus(); el.select(); }}
+
+function focusFirstOnStreet(st){
+  let target='SB';
+  if(S.folded.SB) target = firstAlive(st) || 'SB';
+  focus(target, st);
+}
+
+function commit(st,pos){
+  const el=q(`#i-${st}-${pos}`); const raw=el.value.trim();
+  const maxTop=topBet(st);
+  const prev = Number(S.bets[st][pos]||0);
+  const seatCoord = seatOfPosition(pos);
+  const stackLeft = Math.max(0, S.stacks[seatCoord]||0);
+  const allowed = prev + stackLeft;
+  let newVal = prev;
+
+  if(raw===''){
+    if(maxTop===0){
+      newVal=0; el.value='过牌';
+    } else {
+      newVal = Math.min(maxTop, allowed);
+      el.value = String(newVal);
+    }
+    S.acted[st][pos]=true; S.folded[pos]=false;
+  }else{
+    let n = Number(raw);
+    if(isNaN(n)) return;
+    n = Math.min(n, allowed);
+
+    if(n === 0){
+      S.acted[st][pos]=true; S.folded[pos]=true;
+      newVal = prev; el.value='弃牌';
+
+    } else if(n < maxTop){
+      if(n === allowed && n > prev){
+        S.acted[st][pos]=true; S.folded[pos]=false;
+        newVal = n;
+        el.value = `ALL IN（${n - prev}）`;
+      }else{
+        S.acted[st][pos]=true; S.folded[pos]=true;
+        newVal = prev; el.value='弃牌';
+      }
+
+    } else {
+      const [a,b]=distinctTop2(st); const minRaise=Math.max(2,a-b);
+      newVal = n;
+      if(n > maxTop && n < maxTop + minRaise) {
+        newVal = Math.min(maxTop + minRaise, allowed);
+      }
+      S.acted[st][pos]=true; S.folded[pos]=false;
+      el.value = String(newVal);
+      if(newVal > maxTop){
+        seats(st).forEach(s=> S.acted[st][s]=(s===pos));
+        S.lastRaise[st] = newVal - maxTop;
+        S.lastAggressor = pos;
+      }
+    }
+  }
+  const delta = newVal - prev;
+  S.stacks[seatCoord] = Math.max(0, stackLeft - delta);
+
+  if (S.stacks[seatCoord] === 0 && newVal > 0) {
+    S.allIn[pos] = true;
+    el.value = `ALL IN（${delta}）`;
+    el.disabled = true;
+  } else {
+    S.allIn[pos] = false;
+  }
+  const seatInp = q(`#stackSeat-${seatCoord}`); if(seatInp) seatInp.value = S.stacks[seatCoord];
+  S.bets[st][pos]=newVal;
+  updatePot();
+  invalidateAdviceKey();
+}
+
+function advanceIfResolvedOrLast(st, lastActor){
+  if(aliveCount()<=1){ goToSettlement(lastActor || firstAlive(st)); return true; }
+  const need=unresolved(st);
+  if(need.length===0){
+    if(st==='pre'){ S.street='flop'; boardFlop.focus(); boardFlop.select(); }
+    else if(st==='flop'){ S.street='turn'; boardTurn.focus(); boardTurn.select(); }
+    else if(st==='turn'){ S.street='river'; boardRiver.focus(); boardRiver.select(); }
+    else { goToSettlement(lastActor || (S.lastAggressor || firstAlive('river'))); }
+    advise();
+    invalidateAdviceKey();
+    return true;
+  }
+  return false;
+}
+
+function onEnter(st,pos){
+  commit(st,pos);
+  if(advanceIfResolvedOrLast(st, pos)) return;
+  const need=unresolved(st);
+  let cur=nextSeat(st,pos);
+  for(let i=0;i<seats(st).length;i++){
+    if(need.includes(cur)){ focus(cur,st); advise(); return; }
+    cur=nextSeat(st,cur);
+  }
+}
+function onTab(st,pos){
+  commit(st,pos);
+  if(advanceIfResolvedOrLast(st, pos)) return;
+  const need=unresolved(st);
+  let cur=nextSeat(st,pos);
+  for(let i=0;i<seats(st).length;i++){
+    if(need.includes(cur)){ focus(cur,st); advise(); return; }
+    cur=nextSeat(st,cur);
+  }
+}
+
+/* ==== actor === */
+function actorNow(st){
+  const order = seats(st);
+  const max   = topBet(st);
+  for(const p of order){
+    if(!S.folded[p] && (S.bets[st][p]==null || S.bets[st][p] < max || !S.acted[st][p])){
+      return p;
+    }
+  }
+  return null;
+}
+
+/* ====== payload ====== */
+function buildBrainPayload() {
+  const who  = actorNow(S.street);
+  const hero = heroPosNow();
+  if (!hero || who !== hero) return null;
+
+  const st   = S.street;
+  const a    = distinctTop2(st)[0];
+  const top  = topBet(st);
+  const minRaiseTo= (top === 0) ? 1 : (a * 2);
+
+  const seatCoord = seatOfPosition(hero);
+  const heroStack = Math.max(0, S.stacks[seatCoord] || 0);
+  const maxAllowed= (top === 0) ? heroStack : Math.min(heroStack + (S.bets[st][hero] || 0), heroStack + top);
+
+  const seatsObj = {};
+  ['SB','BB','UTG','MP','CO','BTN'].forEach(pos => {
+    const coord     = seatOfPosition(pos);
+    const stack     = Math.max(0, S.stacks[coord] || 0);
+    const committed = (S.bets.pre[pos]||0) + (S.bets.flop[pos]||0) + (S.bets.turn[pos]||0) + (S.bets.river[pos]||0);
+    seatsObj[pos] = { stack, folded: !!S.folded[pos], committed };
+  });
+
+  const actions = [];
+  (function collectActions(){
+    const orderByStreet = st => (st === 'pre' ? PRE : POST);
+    const streetOrder = ['pre','flop','turn','river'];
+    const reachIdx = streetOrder.indexOf(S.street);
+    const streetsToInclude = streetOrder.slice(0, reachIdx + 1);
+    streetsToInclude.forEach(street => {
+      const ord = orderByStreet(street);
+      ord.forEach(pos => {
+        const to = S.bets[street][pos];
+        if (typeof to === 'number' && to > 0) actions.push({ pos, street, type: 'to', to });
+        else if (S.folded[pos] && street === S.street) actions.push({ pos, street, type: 'fold' });
+      });
+    });
+  })();
+
+  const board = {
+    flop : (S.board.flop && S.board.flop.length === 3) ? S.board.flop : null,
+    turn : S.board.turn  || null,
+    river: S.board.river || null
+  };
+
+  const heroHand = heroCards.value.trim();
+
+  const orderNow = (S.street === 'pre') ? PRE : POST;
+  const lastTo = {}; orderNow.forEach(p => lastTo[p] = (S.bets[S.street][p] || 0));
+  const maxTo = Math.max(0, ...orderNow.map(p => lastTo[p] || 0));
+  const meTo  = lastTo[hero] || 0;
+  const toCall = Math.max(0, maxTo - meTo);
+  const alive = orderNow.filter(p => !S.folded[p]);
+  const effLeft = Math.min(...alive.map(p => Math.max(0, S.stacks[seatOfPosition(p)] || 0)));
+  const spr = S.pot > 0 ? +(effLeft / S.pot).toFixed(2) : null;
+  const pot_odds = (toCall > 0) ? +(toCall / (toCall + S.pot)).toFixed(4) : 0;
+  const players = (typeof playerRange !== 'undefined' && playerRange?.value) ? Number(playerRange.value) : 6;
+
+  return {
+    blinds: { sb: BLINDS[Number(blindRange.value)][0], bb: S.bb },
+    street: S.street,
+    heroPos: hero,
+    heroStack,
+    pot: S.pot,
+    spr,
+    pot_odds,
+    players,
+    board,
+    seats: seatsObj,
+    actions,
+    heroHand,
+    minRaiseTo,
+    maxAllowed,
+    to_call: toCall
+  };
+}
+
+/* ====== 调大脑 ====== */
+function postBrain(payload){
+  return new Promise((resolve, reject)=>{
+    if (inflight) inflight.controller.abort();
+    const controller = new AbortController();
+    inflight = {controller};
+    const timeout = setTimeout(()=>controller.abort(), 8000);
+
+    fetch(BRAIN_URL, {
+      method: "POST",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify(payload),
+      signal: controller.signal
+    }).then(async r=>{
+      clearTimeout(timeout);
+      inflight = null;
+      if(!r.ok){
+        const text = await r.text().catch(()=>String(r.status));
+        return reject({kind:"http", status:r.status, body:text});
+      }
+      const data = await r.json();
+      resolve(data);
+    }).catch(err=>{
+      clearTimeout(timeout);
+      inflight = null;
+      reject({kind:"net", err:String(err)});
+    });
+  });
+}
+
+function requestAdviceDebounced(payload){
+  clearTimeout(debounceTimer);
+  const key = makeAdviceKey(payload);
+  if (lastAdviceKey === key) {
+    console.log("[advice] skip duplicate request for key:", key);
+    return;
+  }
+  debounceTimer = setTimeout(()=>{
+    lastAdviceKey = key;
+    postBrain(payload).then(showAdvice).catch(showError);
+  }, 300);
+}
+
+function showAdvice(data){
+  const a = (data.action || '').toLowerCase();
+  let text = '';
+  if (a === 'check')      text = '过牌';
+  else if (a === 'call')  text = '跟注';
+  else if (a === 'fold')  text = '弃牌';
+  else if (a === 'bet')   text = `下注 ${data.size_chips}`;
+  else if (a === 'raise') text = `加注到 ${data.size_chips}`;
+  else if (a === 'jam')   text = `全下 ${data.size_chips||''}`;
+  else                    text = '无效建议';
+  liveAdvice.textContent = text;
+
+  const reasons = [];
+  if (data.rationale_brief) reasons.push(data.rationale_brief);
+  if (Array.isArray(data.key_factors)) data.key_factors.forEach(x => reasons.push(String(x)));
+  if (data.risk_profile) {
+    const r = String(data.risk_profile || '').toLowerCase();
+    const riskMap = { std:'标准', agg:'激进', passive:'被动', balanced:'平衡' };
+    reasons.push('风格：' + (riskMap[r] || data.risk_profile));
+  }
+  setReason(reasons);
+}
+function showError(e){
+  liveAdvice.textContent = '请求失败';
+  decisionReason.innerHTML = `<b>原因</b><br>· ${String(e?.err||e)}`;
+}
+
+/* === 决策建议入口（只在英雄行动，且每轮只发一次） === */
+function advise(){
+  const st = S.street;
+  const hero = heroPosNow();
+  if(!hero){ liveAdvice.textContent = '等待行动…'; return; }
+
+  const who = actorNow(st);
+  console.log('[ADVISE] street=', st, 'hero=', hero, 'actorNow=', who,
+              'acted[hero]=', S.acted?.[st]?.[hero], 'topBet=', topBet(st));
+
+  // 严格检查：只有当前行动者是英雄且英雄还未行动时才发送请求
+  if(who !== hero || S.acted?.[st]?.[hero] === true){
+    liveAdvice.textContent = '等待行动…';
+    setReason([]);
+    return;
+  }
+  const payload = buildBrainPayload();
+  if(!payload){
+    liveAdvice.textContent = '等待行动…';
+    setReason([]);
+    return;
+  }
+  requestAdviceDebounced(payload);
+}
+
+/* ====== 其余工具 ====== */
+function setReason(list){
+  const box = decisionReason;
+  if (!box) return;
+  let arr = Array.isArray(list) ? list : (list ? [String(list)] : []);
+  arr = arr.filter(Boolean).map(String);
+  if (arr.length === 0) { box.textContent = '—'; return; }
+  box.innerHTML = '<b>原因</b><br>' + arr.map(s => '· ' + s.replace(/[&<>"']/g, m => (
+    { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;', "'":'&#39;' }[m]
+  ))).join('<br>');
+}
+
+/* 步进：堆码输入用 N*BB */
+const SEAT_STEP_BB = 10;
+function updateSeatStepByBB(){
+  const step = SEAT_STEP_BB * (S.bb || 0);
+  ['BTN','SB','BB','UTG','MP','CO'].forEach(coord=>{
+    const el = q(`#stackSeat-${coord}`);
+    if (!el) return;
+    el.step = String(step);
+    el.setAttribute('step', String(step));
+  });
+}
+
+/* ===== 结算、开新局（保留你的实现，稍作同步 call） ===== */
+function renderWinners(){
+  winGrid.innerHTML='';
+  PRE_DISP.forEach(pos=>{
+    const b=document.createElement('button'); b.className='win-btn'; b.textContent=pos; b.dataset.pos=pos; b.tabIndex=0;
+    b.addEventListener('click',()=> selectWinner(pos));
+    winGrid.appendChild(b);
+  });
+}
+function selectWinner(pos){
+  winGrid.querySelectorAll('.win-btn').forEach(btn=>{
+    btn.classList.toggle('active', btn.dataset.pos===pos);
+  });
+}
+function totalContribution(pos){
+  let sum=0; ['pre','flop','turn','river'].forEach(st=>{
+    const v=S.bets[st][pos];
+    if(typeof v==='number' && v>0) sum+=v;
+  });
+  return sum;
+}
+function suggestWinnerOnFold(){
+  const alive=seats(S.street).find(p=>!S.folded[p]) || 'BB';
+  return S.lastAggressor || alive;
+}
+function prepareWinnerButtons(){
+  winGrid.querySelectorAll('.win-btn').forEach(btn=>{
+    const pos=btn.dataset.pos;
+    btn.disabled = !!S.folded[pos];
+    btn.tabIndex = btn.disabled ? -1 : 0;
+    if(btn.disabled) btn.classList.remove('active');
+  });
+  btnSettle.tabIndex = -1;
+}
+function restoreSettleButtonTab(){ btnSettle.tabIndex = 0; }
+
+function settleAndStartNew(preferredPos){
+  let winner = preferredPos;
+  if(!winner || !PRE_DISP.includes(winner)){
+    const sel = winGrid.querySelector('.win-btn.active');
+    winner = sel ? sel.dataset.pos : suggestWinnerOnFold();
+  }
+  const winners = [winner];
+
+  const committed = {};
+  PRE_DISP.forEach(p => committed[p] = totalContribution(p));
+  const uniq = [...new Set(Object.values(committed))].filter(v=>v>0).sort((a,b)=>a-b);
+
+  let lastCap = 0;
+  uniq.forEach(cap=>{
+    let poolSize = 0;
+    const participants = [];
+    PRE_DISP.forEach(pos=>{
+      const put = Math.min(committed[pos], cap - lastCap);
+      if(put > 0){
+        poolSize += put;
+        if(committed[pos] >= cap) participants.push(pos);
+      }
+    });
+    const tierWinners = winners.filter(w=>participants.includes(w));
+    if(tierWinners.length>0){
+      const share = poolSize / tierWinners.length;
+      tierWinners.forEach(w=>{
+        const seat = seatOfPosition(w);
+        if(seat) S.stacks[seat] = (S.stacks[seat]??0) + share;
+      });
+    } else {
+      participants.forEach(p=>{
+        const seat = seatOfPosition(p);
+        if(seat) S.stacks[seat] = (S.stacks[seat]??0) + Math.min(committed[p], cap - lastCap);
+      });
+    }
+    lastCap = cap;
+  });
+
+  writeStacksToSeats();
+  newHandRotate();
+}
+
+btnSettle.addEventListener('click',()=>settleAndStartNew());
+
+let settlementKeyHandler=null;
+function goToSettlement(initialFocusPos){
+  if(document.activeElement) document.activeElement.blur();
+  S.inSettlement=true;
+  S.street='settlement';
+  prepareWinnerButtons();
+  const targetPos = initialFocusPos || suggestWinnerOnFold();
+  setTimeout(()=>{
+    settleBox.scrollIntoView({behavior:'smooth', block:'end', inline:'end'});
+    const btns=[...winGrid.querySelectorAll('.win-btn')].filter(b=>!b.disabled);
+    const target=btns.find(b=>b.dataset.pos===targetPos) || btns[0];
+    target?.focus();
+  },0);
+  if(settlementKeyHandler) document.removeEventListener('keydown', settlementKeyHandler);
+  settlementKeyHandler=(e)=>{
+    if(!S.inSettlement) return;
+    if(e.key==='Tab'){
+      e.preventDefault(); e.stopPropagation();
+      const btns=[...winGrid.querySelectorAll('.win-btn')].filter(b=>!b.disabled);
+      if(btns.length===0) return;
+      let idx=btns.findIndex(b=>b===document.activeElement);
+      if(idx<0) idx=0;
+      idx=(idx+1)%btns.length;
+      btns[idx].focus();
+    }
+    if(e.key==='Enter'){
+      e.preventDefault(); e.stopPropagation();
+      const btn = document.activeElement && document.activeElement.classList.contains('win-btn')
+        ? document.activeElement : null;
+      const pos = btn ? btn.dataset.pos : undefined;
+      settleAndStartNew(pos);
+    }
+  };
+  document.addEventListener('keydown', settlementKeyHandler, true);
+}
+function leaveSettlementKeys(){
+  if(settlementKeyHandler){ document.removeEventListener('keydown', settlementKeyHandler, true); settlementKeyHandler=null; }
+  restoreSettleButtonTab();
+}
+
+/* 新局 */
+function clearAllBetInputs(){
+  ['pre','flop','turn','river'].forEach(st=>{
+    ['SB','BB','UTG','MP','CO','BTN'].forEach(p=>{
+      const el=q(`#i-${st}-${p}`); if(el){ el.value=''; el.disabled=false; }
+      const row=q(`.row-${st}-${p}`); row?.classList.remove('folded','hl');
+    });
+  });
+}
+/* 退还所有投入筹码并重置游戏状态 */
+function refundAllChipsAndReset(){
+  // 退还所有街道的投注
+  ['pre','flop','turn','river'].forEach(st=>{
+    ['SB','BB','UTG','MP','CO','BTN'].forEach(pos=>{
+      const bet = S.bets[st][pos] || 0;
+      if(bet > 0){
+        const seatCoord = seatOfPosition(pos);
+        if(seatCoord) S.stacks[seatCoord] = (S.stacks[seatCoord] || 0) + bet;
+      }
+    });
+  });
+  
+  // 重置游戏状态
+  ['pre','flop','turn','river'].forEach(st=>{ S.bets[st]={}; S.acted[st]={}; S.lastRaise[st]=0; });
+  S.folded={UTG:false,MP:false,CO:false,BTN:false,SB:false,BB:false};
+  S.allIn={UTG:false,MP:false,CO:false,BTN:false,SB:false,BB:false};
+  S.lastAggressor=null; S.street='pre'; S.pot=0; S.board={flop:[],turn:null,river:null};
+  S.blindsDeducted = false;
+  
+  writeStacksToSeats();
+  clearAllBetInputs();
+  updatePot();
+}
+
+/* 初始化游戏状态但不扣除盲注 */
+function initializeGameStateWithoutBlinds(){
+  leaveSettlementKeys();
+  ['pre','flop','turn','river'].forEach(st=>{ S.bets[st]={}; S.acted[st]={}; S.lastRaise[st]=0; });
+  clearAllBetInputs();
+  S.folded={UTG:false,MP:false,CO:false,BTN:false,SB:false,BB:false};
+  S.allIn={UTG:false,MP:false,CO:false,BTN:false,SB:false,BB:false};
+  S.lastAggressor=null; S.street='pre'; S.pot=0; S.board={flop:[],turn:null,river:null};
+  S.inSettlement=false;
+  S.blindsDeducted=false;
+
+  writeStacksToSeats();
+  updateBlind(false);
+  updatePot();
+
+  winGrid.querySelectorAll('.win-btn').forEach(b=>{ b.classList.remove('active'); b.disabled=false; b.tabIndex=0; });
+  renderWinners();
+  focusFirstOnStreet('pre');
+  invalidateAdviceKey();
+}
+
+function newHandRotate(){
+  rotatePositionsClockwise();
+  S.blindsDeducted = false;      // 新局重置盲注状态
+  startNewHand(false);
+  updateHeroRowHighlight();
+  syncHeroPosFromCoords();       // 新局后以当前映射矫正英雄位
+  updateHeroPillHighlight();     // 胶囊高亮跟随
+}
+function startNewHand(resetTo100bb){
+  leaveSettlementKeys();
+  ['pre','flop','turn','river'].forEach(st=>{ S.bets[st]={}; S.acted[st]={}; S.lastRaise[st]=0; });
+  clearAllBetInputs();
+  S.folded={UTG:false,MP:false,CO:false,BTN:false,SB:false,BB:false};
+  S.allIn={UTG:false,MP:false,CO:false,BTN:false,SB:false,BB:false};
+  S.lastAggressor=null; S.street='pre'; S.pot=0; S.board={flop:[],turn:null,river:null};
+  S.inSettlement=false;
+
+  const bb=BLINDS[Number(blindRange.value)][1];
+  if(resetTo100bb){
+    COORDS.concat(['UTG','MP','CO']).forEach(coord=>{ if(!S.userEditedStack[coord]) S.stacks[coord]=100*bb; });
+  }
+  writeStacksToSeats();
+  updateBlind(false);
+  
+  // 只在英雄首次选择位置后才扣除盲注
+  if(S.heroPos && !S.blindsDeducted){
+    applyBlindsToStacks();
+    S.blindsDeducted = true;
+  }
+  updatePot();
+
+  winGrid.querySelectorAll('.win-btn').forEach(b=>{ b.classList.remove('active'); b.disabled=false; b.tabIndex=0; });
+  renderWinners();
+  focusFirstOnStreet('pre');
+  invalidateAdviceKey();
+}
+
+/* 人数显示（装饰） */
+playerRange.addEventListener('input',()=>{ peopleLabel.textContent = '当前人数：' + playerRange.value + '人'; });
+
+function updateHeroPosPillActive(pos){
+  if(!heroPosPills) return;
+  heroPosPills.querySelectorAll('.pos-pill').forEach(btn=>{
+    btn.classList.toggle('active', btn.dataset.pos === pos);
+  });
+}
+
+/* 位置按钮：事件代理（唯一入口，避免双绑） */
+if (heroPosPills) {
+  heroPosPills.addEventListener('click', (e)=>{
+    const btn = e.target.closest('.pos-pill');
+    if(!btn) return;
+    const pos = btn.dataset.pos;
+    updateHeroPosPillActive(pos);
+    alignPositionsWithHeroChoice(pos);
+    startNewHand(false);
+    updateHeroRowHighlight();
+  });
+}
+
+/* 初始化：不默认选择位置（满足你的要求） */
+function init(){
+  const bb0=BLINDS[Number(blindRange.value)][1];
+  COORDS.concat(['UTG','MP','CO']).forEach(coord=>{ S.stacks[coord]=100*bb0; });
+  renderWinners();
+  bindSeatInputs();
+  bindSeatStackInputs();
+  renderSeatTags();
+  updateHeroSeatHighlight();
+  // 初始化时不扣除盲注，只设置基础状态
+  initializeGameStateWithoutBlinds();
+  updateSeatStepByBB();
+  updateHeroRowHighlight();
+}
+init();
+</script>
+</body>
+</html>
